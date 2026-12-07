@@ -15,3 +15,19 @@ import ArborealGas
 #print axioms ArborealGas.ExactCutIdentities.real_bounds
 #print axioms ArborealGas.torusUnmarked_iff_not_ghost_reachable
 #print axioms ArborealGas.periodicPattern_zeroField_singleton
+
+#print axioms ArborealGas.measurable_positive_field_limit
+#print axioms ArborealGas.diffuseRadiusLimit_of_spatialErgodic
+#print axioms ArborealGas.IsWiredGibbs.finiteTwoPoint_latticePaths
+#print axioms ArborealGas.IsWiredGibbs.twoFinite_latticePaths
+#print axioms ArborealGas.HasOneEndedTrees.noTwoInfiniteSides
+#print axioms ArborealGas.IsWiredGibbs.firstCutIdentity
+#print axioms ArborealGas.IsWiredGibbs.secondCutIdentity
+#print axioms ArborealGas.periodicPattern_product_of_injOn
+#print axioms ArborealGas.IsWiredGibbs.rootTreePressure_le_resamplingMoment
+#print axioms ArborealGas.weightedBoundaryAverage_error_tendsto_zero
+#print axioms ArborealGas.weightedBoundaryAverage_squeeze
+#print axioms ArborealGas.forceMarkPin
+#print axioms ArborealGas.scaledMarkSqueeze_conditionNoMarks
+#print axioms ArborealGas.periodicPressure_eq_log_torusPartition
+#print axioms ArborealGas.periodicPattern_pathList_eventually

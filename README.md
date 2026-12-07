@@ -1,96 +1,95 @@
 # HDArborealGas
 
-A Lean 4 formalization of a conditional proof that the high-dimensional arboreal
-gas has infinitely many infinite trees. Start with
-[`highDimensionalArborealGas`](ArborealGas/Main.lean#L589).
+A Lean 4 formalization of a high-dimensional arboreal gas argument. The main
+theorem is [`highDimensionalArborealGas`](ArborealGas/Main.lean).
 
-**Status.** Lean checks the proof from the explicit theorem hypotheses through
-the final probability bounds. The current hypotheses include both results from
-the literature and intermediate statements from the manuscript. The remaining
-Lean work is to derive those intermediate statements for the concrete model
-from the literature inputs. There are no `sorry` proofs or custom axioms.
+**Status.** The final conclusion is conditional on the remaining finite-volume
+comparisons listed below. Lean checks the diffuse-field limit, the two torus
+comparisons, the two lattice path expansions, and both edge-cut identities
+from the stated literature inputs and the wired Gibbs rule. The repository
+contains no `sorry` proofs or custom axioms.
 
 ## Main result
 
-Fix `d ≥ 5` and a sufficiently large finite inverse temperature β, in the range
-of the assumed periodic estimates. Under the hypotheses below, every
-translation-invariant wired Gibbs law μ on the nearest-neighbour lattice
-ℤᵈ satisfies three conclusions.
+Fix a dimension `d ≥ 5` and a sufficiently large finite inverse temperature
+β. The periodic estimates use a fixed sufficiently large scale base. Subject
+to the hypotheses in the theorem, every translation-invariant wired Gibbs
+law μ on the nearest-neighbour lattice ℤᵈ satisfies the following.
 
 1. There are infinitely many infinite occupied trees almost surely.
-2. The probability that the origin lies in an infinite tree equals the
+2. The probability that the origin belongs to an infinite tree equals the
    positive periodic order parameter θ_d(β).
-3. The probability that 0 and x lie in the same infinite occupied tree
-   is at most C(d, β)(1 + ‖x‖∞)^(4 − d). The constant is uniform over the
-   eligible Gibbs laws.
+3. The probability that 0 and x belong to the same infinite tree is bounded
+   by C(d, β)(1 + ‖x‖∞)^(4 − d), uniformly over these Gibbs laws.
 
 An occupied tree is a connected component of the sampled forest.
-The wired equivalence relation belongs to the Gibbs specification.
-[`GibbsSpecification.lean`](ArborealGas/GibbsSpecification.lean)
-defines the finite-volume wiring and derives local resampling odds.
-[`Torus.lean`](ArborealGas/Torus.lean) defines the marked torus forest law,
-with bulk edge weight β and ghost edge weight h.
+[`GibbsSpecification.lean`](ArborealGas/GibbsSpecification.lean) defines the
+wired exterior relation and the integrated Dobrushin–Lanford–Ruelle (DLR) rule.
+[`Torus.lean`](ArborealGas/Torus.lean) defines the finite marked forest law
+with bulk edge weight β and ghost-edge weight h.
 
-## Results from the literature
+## Literature inputs
 
-| Source | Result used and where it enters |
-| --- | --- |
-| Roland Bauerschmidt, Nicholas Crawford and Tyler Helmuth, [*Percolation transition for random forests in d ≥ 3*](https://arxiv.org/abs/2107.01878), Theorems 1.2–1.3, equations (1.3) and (1.7), and the proof of Theorem 1.5 | At sufficiently large β, take the torus-volume limit at fixed h > 0 and then send h down to zero. The resulting order parameter is positive, and the two-point probability of a bulk connection in an unmarked tree is bounded by C(1 + ‖x‖∞)^(2 − d). `PeriodicData` records these estimates for the concrete observables. |
-| Noah Halberstam and Tom Hutchcroft, [*Uniqueness of the infinite tree in low-dimensional random forests*](https://arxiv.org/abs/2302.12224), §2, Lemma 2.5, Corollaries 2.9 and 3.8–3.9, and Theorem 1.4 | At finite β the stationary Gibbs specification uses wired augmentation. The stationary ergodic decomposition supplies `WiredErgodicDecomposition`. Almost-sure one-endedness is the geometric input for the first cut. The code starts from the wired formulation, and the use of one-endedness to establish the cut identity remains in the manuscript bridge. |
-| Robin Pemantle and Yuval Peres, [*Concentration of Lipschitz functionals of determinantal and other strong Rayleigh measures*](https://arxiv.org/abs/1108.0687), Definition 2.1 and Proposition 2.2 | Strongly Rayleigh laws have stochastic covering. Conditioning a further coordinate gives a coupling on the remaining coordinates whose discrepancy consists of at most one mark. `Marks.lean` and `FiniteCoupling.lean` check consequences of the finite couplings. Their construction for the concrete marked forest laws remains an input. |
-
-Real stability of the optional-mark polynomial is the input that puts the marked
-forest laws in the scope of stochastic covering. The manuscript gives a
-direct argument and cites Schubr's *Stable star marginals and strict edge
-correlations for random forests*, Theorem 2.1, for the same stability input.
-The application to the torus mark inequalities and wired quotient couplings
-remains outside the checked proof.
-
-## Remaining Lean obligations
-
-The `bridge` argument in the main theorem supplies the following
-manuscript-specific estimates and identities in each ergodic component.
-
-| Obligation | What Lean already checks |
-| --- | --- |
-| Finite-volume pressure comparison, including Jensen's inequality and the vanishing surface error | The two limit passages from the pressure inequality to the probability that the origin tree is finite. |
-| Weighted comparison with the wired boundary, using one translation window for the full pattern and each singleton | The finite mark comparison conditional on a coupling, finite coupling gluing, and the limit transfer from weighted estimates in a common window. |
-| The radius limit at each fixed diffuse-field mass | The normalized tilt on the actual wired classes and the passage from the fixed-mass limit formula to the finite-tree pattern probabilities. |
-| The single-path, double-path and two edge-cut identities | Local Gibbs resampling odds, the measurable finite path and boundary counts, and the probability and convolution bounds deduced from the identities. |
-
-Two finite-torus inputs also remain explicit in `PeriodicData`. They are the
-product inequality for disjoint test sets and the comparison of a finite list of
-prescribed lattice paths with a torus connection event.
+| Lean input | Mathematical statement | Source |
+| --- | --- | --- |
+| One-site and two-point limits in `PeriodicData` | At sufficiently large β and sufficiently large scale base, take the volume to infinity at positive h and then let h decrease to zero. The limit of the origin-to-ghost probability is positive. The limiting bulk two-point probability in a tree disconnected from the ghost is bounded by C(1 + ‖x‖∞)^(2 − d). | Bauerschmidt, Crawford and Helmuth, [*Percolation transition for random forests in d ≥ 3*](https://arxiv.org/abs/2107.01878), Theorems 1.2–1.3, equations (1.3) and (1.7), and the proof of Theorem 1.5. |
+| `WiredErgodicDecomposition` and `OneEndedInput` | Stationary Gibbs measures admit a wired representation at finite β and decompose into stationary ergodic wired Gibbs laws. Almost surely there is a unique infinite simple path from each vertex of an infinite tree. | Halberstam and Hutchcroft, [*Uniqueness of the infinite tree in low-dimensional random forests*](https://arxiv.org/abs/2302.12224), §2, Lemma 2.8, Corollaries 2.9 and 3.8–3.9, and Theorem 1.4. |
+| `SpatialErgodicInput` | The fraction of sites belonging to infinite trees in a centered lattice cube converges almost surely to the stationary, ergodic origin-percolation probability. The centered cubes are a tempered Følner sequence. | Lindenstrauss, [*Pointwise theorems for amenable groups*](https://doi.org/10.1007/s002220100162), pointwise ergodic theorem for tempered Følner sequences. |
+| `WeightedForestStarStability` | The incident-edge generating polynomial at the ghost vertex in a finite, positively weighted spanning forest is real stable. | Schubr, [*Stable star marginals and strict edge correlations for random forests*](https://research.luminaryoddities.org/degree-laws-and-edge-correlations-for-random-forests/v/3), preprint, edition 3, Theorem 1.1. |
+| `StrongRayleighNegativeAssociation` | Increasing functions of disjoint sets of marks are negatively associated under a strongly Rayleigh law. | Borcea, Brändén and Liggett, [*Negative dependence and the geometry of polynomials*](https://arxiv.org/abs/0707.2340), Theorem 4.9. |
+| `StrongRayleighStochasticCovering` | The mark laws conditioned on opposite values of one coordinate admit a coupling with at most one extra mark on the side conditioned to be absent. `StochasticCovering.lean` uses this input to construct a coupling when adding one boundary pin. | Pemantle and Peres, [*Concentration of Lipschitz functionals of determinantal and other strong Rayleigh measures*](https://arxiv.org/abs/1108.0687), Definition 2.1 and Proposition 2.2. |
 
 ## Reading the proof
 
-- [`Pressure`](ArborealGas/Pressure.lean) and [`Density`](ArborealGas/Density.lean) identify the finite-tree
-  pattern probabilities with periodic limits. The smaller-to-larger field
-  comparison bounds a discrepancy for a finite set by its singleton
-  discrepancies.
-- [`Paths`](ArborealGas/Paths.lean) turns finite-pattern bounds into bounds on
-  one and two finite connections. The two-connection product estimate and
-  equation (7) extend to stationary mixtures in
-  [`connectionBounds_of_stationaryMixture`](ArborealGas/Main.lean#L485).
-- [`EventLemmas`](ArborealGas/EventLemmas.lean) and
-  [`LatticeDecay`](ArborealGas/LatticeDecay.lean) connect the cut identities
-  to the lattice convolution and prove the exponent 4 − d.
-- [`Counting`](ArborealGas/Counting.lean) rules out any fixed positive finite
-  number of infinite trees. The squared component masses give a positive
-  lower bound on the same-tree pair average, while the connection bound
-  makes that average tend to zero.
+- [`DiffuseLimit.lean`](ArborealGas/DiffuseLimit.lean) applies the spatial
+  ergodic theorem to the wired infinite class. At fixed total field mass, the
+  contribution of that class has an explicit limit. It disappears as the
+  total field mass increases once the pressure comparison supplies positive
+  density.
+- [`MarkedTorus.lean`](ArborealGas/MarkedTorus.lean) adds ghost marks at
+  prescribed sites in distinct unmarked trees. This gives the exact
+  weighted identity that transfers negative association of marks to the
+  product bound for disjoint finite-tree patterns.
+- [`TorusPathInsertion.lean`](ArborealGas/TorusPathInsertion.lean) inserts
+  each prescribed path through distinct unmarked torus components, gaining
+  one factor β per edge. The resulting path is unique, so deletion recovers
+  the original forest and different prescribed paths contribute disjointly.
+- [`PathInsertion.lean`](ArborealGas/PathInsertion.lean) uses the DLR odds
+  to insert prescribed edges into distinct finite components. Uniqueness
+  of the path inside a tree turns the insertion probabilities into the
+  single-path and two-tree expansions.
+- [`OneEnded.lean`](ArborealGas/OneEnded.lean) uses Kőnig's lemma to show
+  that an occupied edge cannot have two infinite sides in a one-ended tree.
+  [`CutProof.lean`](ArborealGas/CutProof.lean) then proves the two cut
+  identities by one-edge resampling and counts the relevant paths.
+- [`LatticeDecay.lean`](ArborealGas/LatticeDecay.lean) converts the
+  two-connection bounds and cut identities into the convolution estimate.
+  [`Counting.lean`](ArborealGas/Counting.lean) rules out any fixed positive
+  finite number of infinite trees by comparing the lower bound on same-tree
+  pairs with the decay estimate.
+
+## Remaining manuscript hypotheses
+
+The main theorem still takes an `ErgodicComparison` for each ergodic
+component. The statements below are part of the manuscript proof.
+
+| Remaining hypothesis | Checked supporting results |
+| --- | --- |
+| Pressure comparison with the torus and a vanishing surface error | [`PressureProof.lean`](ArborealGas/PressureProof.lean) proves the Jensen bound in terms of the actual DLR moment. [`WiredPressureDeletion.lean`](ArborealGas/WiredPressureDeletion.lean) controls deletion of boundary edges, and [`TorusPressureIdentity.lean`](ArborealGas/TorusPressureIdentity.lean) identifies the torus log-partition increment with the pressure integral. The common-core comparison is still needed to connect these bounds. |
+| Comparison of the diffuse and uniform ghost fields in the random wired quotient | [`BoundaryProof.lean`](ArborealGas/BoundaryProof.lean) proves that the pointwise comparison passes through weighted averaging over a common translation window. [`JointMarkSqueeze.lean`](ArborealGas/JointMarkSqueeze.lean) derives the pointwise squeeze from negative association for a joint law of test marks and added-field marks. Construction of that law in the actual wired quotient remains open in Lean. |
+| Vanishing weighted boundary error between the quotient and torus | [`BoundaryCore.lean`](ArborealGas/BoundaryCore.lean) identifies the surviving bulk edge labels after collapsing the boundary to the ghost. [`BoundaryCoupling.lean`](ArborealGas/BoundaryCoupling.lean) bounds the spatial error from pinning couplings with a common pinned law, and [`BoundaryProof.lean`](ArborealGas/BoundaryProof.lean) carries that error through the weighted integral. One still has to identify the pinned probability laws and construct the couplings for the concrete quotient and torus. |
 
 ## Build and audit
 
-With [Elan](https://github.com/leanprover/elan) installed, run these commands
-from the repository root. The toolchain and manifest pin Lean and Mathlib to
+With [Elan](https://github.com/leanprover/elan) installed, run the commands
+below from the repository root. The manifest pins Lean and Mathlib to
 version 4.19.0.
 
     lake exe cache get
     lake build
     lake env lean Audit.lean
 
-[`Audit.lean`](Audit.lean) prints axiom dependencies for the main theorem and
-key supporting results. The only axiom dependencies are among `propext`,
-`Classical.choice`, and `Quot.sound`. The explicit mathematical hypotheses
-are visible in the types of the declarations.
+[`Audit.lean`](Audit.lean) prints the axiom dependencies of the main theorem
+and supporting results. Lean reports only the usual foundational axioms
+`propext`, `Classical.choice`, and `Quot.sound`. The theorem signatures
+record the explicit mathematical hypotheses.

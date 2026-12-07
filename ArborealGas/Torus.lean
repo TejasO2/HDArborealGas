@@ -289,6 +289,50 @@ theorem periodicPattern_singleton (scale : TorusScale) (d : ℕ) (β h : ℝ) (n
   · intro G _
     exact (torusWeight_pullback scale d n β h e he G).symm
 
+/-- A finite-volume bulk two-point probability depends only on the displacement. -/
+theorem torusTwoPoint_translate (scale : TorusScale) (d : ℕ) (β h : ℝ) (n : ℕ)
+    (a b : Lattice d) :
+    torusProbability scale d n β h (fun G =>
+      (torusBulk G).Reachable (torusSite scale n a) (torusSite scale n b) ∧
+      torusUnmarked G (torusSite scale n a)) = periodicTwoPoint scale d β h n (b - a) := by
+  classical
+  let e : TorusSite scale d n ≃ TorusSite scale d n := Equiv.addRight (torusSite scale n a)
+  let f := graphPullback e.optionCongr
+  have he (v w : TorusSite scale d n) :
+      (torusGraph scale d n).Adj (e v) (e w) ↔ (torusGraph scale d n).Adj v w := by
+    simp [torusGraph, e, e.injective.eq_iff, Pi.add_apply]
+  have h0 : e (torusSite scale n (0 : Lattice d)) = torusSite scale n a := by
+    ext i
+    simp [e, torusSite]
+  have hb : e (torusSite scale n (b - a)) = torusSite scale n b := by
+    ext i
+    simp [e, torusSite, Int.cast_sub]
+  have hUnmarked (G : SimpleGraph (Option (TorusSite scale d n))) :
+      torusUnmarked G (torusSite scale n a) ↔
+      torusUnmarked (f G) (torusSite scale n (0 : Lattice d)) := by
+    rw [torusUnmarked_iff_not_ghost_reachable, torusUnmarked_iff_not_ghost_reachable]
+    let iso : f G ≃g G := SimpleGraph.Iso.comap e.optionCongr G
+    have hi := SimpleGraph.Iso.reachable_iff (φ := iso)
+      (u := some (torusSite scale n (0 : Lattice d))) (v := none)
+    change G.Reachable (some (e (torusSite scale n 0))) none ↔
+      (f G).Reachable (some (torusSite scale n 0)) none at hi
+    rw [h0] at hi
+    exact not_congr hi
+  unfold periodicTwoPoint torusProbability
+  congr 1
+  apply Finset.sum_equiv f
+  · intro G
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    refine and_congr ?_ (hUnmarked G)
+    let iso : torusBulk (f G) ≃g torusBulk G := SimpleGraph.Iso.comap e (torusBulk G)
+    have hi := SimpleGraph.Iso.reachable_iff (φ := iso)
+      (u := torusSite scale n 0) (v := torusSite scale n (b - a))
+    change (torusBulk G).Reachable (e (torusSite scale n 0)) (e (torusSite scale n (b - a))) ↔
+      (torusBulk (f G)).Reachable (torusSite scale n 0) (torusSite scale n (b - a)) at hi
+    simpa only [h0, hb] using hi
+  · intro G _
+    exact (torusWeight_pullback scale d n β h e he G).symm
+
 /-- Finite-torus event probabilities are continuous in the field. -/
 theorem continuous_torusProbability (scale : TorusScale) (d n : ℕ) (β : ℝ)
     (event : SimpleGraph (Option (TorusSite scale d n)) → Prop) :

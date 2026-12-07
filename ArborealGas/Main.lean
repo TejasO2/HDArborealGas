@@ -1,4 +1,6 @@
 import ArborealGas.Forest
+import ArborealGas.LatticePath
+import ArborealGas.FieldLimits
 import ArborealGas.Density
 import ArborealGas.Paths
 import ArborealGas.Convolution
@@ -8,10 +10,12 @@ import ArborealGas.LatticeKernel
 import ArborealGas.Measurability
 import ArborealGas.LatticePressure
 import ArborealGas.CountMeasurable
-import ArborealGas.EventLemmas
-import ArborealGas.DiffuseField
+import ArborealGas.OneEnded
+import ArborealGas.DiffuseLimit
+import ArborealGas.PathInsertion
 import ArborealGas.GibbsSpecification
-import ArborealGas.Torus
+import ArborealGas.TorusPathInsertion
+import ArborealGas.MarkedTorus
 import ArborealGas.LatticeDecay
 
 /-!
@@ -27,34 +31,13 @@ open MeasureTheory
 open Filter
 open scoped BigOperators ENNReal Topology
 
-def latticeGraph (d : ℕ) : SimpleGraph (Lattice d) where
-  Adj := nearestNeighbour
-  symm := by
-    intro a b h
-    obtain ⟨i, hi, heq⟩ := h
-    exact ⟨i, by rw [← neg_sub, Int.natAbs_neg]; exact hi, fun j hj => (heq j hj).symm⟩
-  loopless := by
-    intro a h
-    obtain ⟨i, hi, _⟩ := h
-    simp at hi
-
-abbrev LatticePath (d : ℕ) (a b : Lattice d) :=
-  {p : (latticeGraph d).Walk a b // p.IsPath}
-
-noncomputable def pathSites {d : ℕ} {a b : Lattice d}
-    (p : LatticePath d a b) : Finset (Lattice d) := p.1.support.toFinset
-
-noncomputable def pathWeight {d : ℕ} {a b : Lattice d}
-    (β : ℝ) (p : LatticePath d a b) : ℝ := β ^ p.1.length
-
 /-- The order of limits from the periodic external-field estimates. -/
 def FieldVolumeLimit (f : ℝ → ℕ → ℝ) (L : ℝ) : Prop :=
   ∀ ε > 0, ∃ η > 0, ∀ h, 0 < h → h < η →
     ∃ N, ∀ n ≥ N, |f h n - L| < ε
 
 /-- The literature limits, for one fixed torus scale and inverse temperature.
-The two finite-volume combinatorial comparison fields are stated separately
-from those limits. All arrays are defined from the actual marked torus law. -/
+The finite comparisons use the actual marked torus law. -/
 structure PeriodicData (d : ℕ) (β : ℝ) (scale : TorusScale) where
   dimension : 5 ≤ d
   qField : ℝ → ℝ
@@ -66,21 +49,14 @@ structure PeriodicData (d : ℕ) (β : ℝ) (scale : TorusScale) where
   qLimit : ∀ ε > 0, ∃ η > 0, ∀ h, 0 < h → h < η → |qField h - q| < ε
   oneSite : ∀ h > 0, ∀ ε > 0, ∃ N, ∀ n ≥ N,
     |periodicPattern scale d β h n {0} - qField h| < ε
-  qFieldMeasurable : Measurable qField
   tauVolumeLimit : ∀ x h, 0 < h → ∀ ε > 0, ∃ N, ∀ n ≥ N,
     |periodicTwoPoint scale d β h n x - tauField h x| < ε
   tauFieldLimit : ∀ x ε, 0 < ε → ∃ η > 0, ∀ h, 0 < h → h < η →
     |tauField h x - tauLimit x| < ε
   tauBound : ∀ x, tauLimit x ≤ C * latticeKernel x
   CNonneg : 0 ≤ C
-  /-- Negative dependence of the torus marks, from stochastic covering. -/
-  disjointProduct : ∀ U W, Disjoint U W → ∀ h > 0, ∃ N, ∀ n ≥ N,
-    periodicPattern scale d β h n (U ∪ W) ≤
-      periodicPattern scale d β h n U * periodicPattern scale d β h n W
-  /-- Finite lists of simple paths embed on sufficiently large tori. -/
-  finitePathLists : ∀ a b (s : Finset (LatticePath d a b)), ∀ h > 0,
-    ∃ N, ∀ n ≥ N, (∑ γ ∈ s, pathWeight β γ * periodicPattern scale d β h n (pathSites γ)) ≤
-      periodicTwoPoint scale d β h n (b - a)
+  starStability : WeightedForestStarStability
+  negativeAssociation : StrongRayleighNegativeAssociation
 
 namespace PeriodicData
 
@@ -94,6 +70,24 @@ theorem pRange (P : PeriodicData d β scale) (h : ℝ) (n : ℕ) (S : Finset (La
 
 theorem oneSiteMeasurable (P : PeriodicData d β scale) (n : ℕ) :
     Measurable (fun h => P.p h n {0}) := measurable_periodicPattern scale d β n {0}
+
+/-- The field limit is only specified for positive fields. Extend it by
+zero elsewhere to obtain the measurable function used in the pressure argument. -/
+noncomputable def measurableField (P : PeriodicData d β scale) (h : ℝ) : ℝ :=
+  if 0 < h then P.qField h else 0
+
+theorem measurable_measurableField (P : PeriodicData d β scale) :
+    Measurable P.measurableField :=
+  measurable_positive_field_limit (fun n h => P.p h n {0}) _ P.oneSiteMeasurable P.oneSite
+
+/-- Negative association of the mark marginal gives the pattern bound
+once projection is injective on the union of the tested sites. -/
+theorem disjointProduct (P : PeriodicData d β scale) (hβ : 0 < β)
+    (U W : Finset (Lattice d)) (hUW : Disjoint U W) (h : ℝ) (hh : 0 < h) :
+    ∃ N, ∀ n ≥ N, P.p h n (U ∪ W) ≤ P.p h n U * P.p h n W := by
+  obtain ⟨N, hN⟩ := torusSite_injOn_eventually scale (U ∪ W)
+  exact ⟨N, fun n hn => periodicPattern_product_of_injOn scale d n β h P.starStability
+    P.negativeAssociation hβ hh hUW (hN n hn)⟩
 
 theorem tauConvergence (P : PeriodicData d β scale) (x : Lattice d) :
     FieldVolumeLimit (fun h n => P.tau h n x) (P.tauLimit x) := by
@@ -110,13 +104,17 @@ theorem tauConvergence (P : PeriodicData d β scale) (x : Lattice d) :
 
 end PeriodicData
 
-/-- Proof obligations that depend on a particular ergodic Gibbs law. -/
-structure ErgodicData {d : ℕ} {β : ℝ} {scale : TorusScale} (P : PeriodicData d β scale)
-    (μ : Measure (Configuration d)) where
-  probability : IsProbabilityMeasure μ
-  forest : ∀ᵐ ω ∂μ, IsLatticeForest ω
-  stationary : TranslationInvariantLaw μ
-  ergodic : TranslationErgodicLaw μ
+/-- The pointwise spatial ergodic theorem applied to the indicator of
+percolation at the origin and averaged over centered lattice cubes. -/
+def SpatialErgodicInput {d : ℕ} : Prop :=
+  ∀ μ : Measure (Configuration d), IsProbabilityMeasure μ →
+    TranslationInvariantLaw μ → TranslationErgodicLaw μ →
+    ∀ᵐ ω ∂μ, Tendsto (fun r => infiniteSiteFraction r ω) atTop
+      (𝓝 (μ.real (percolatesAt 0)))
+
+/-- The pressure and boundary comparisons still used in each component. -/
+structure ErgodicComparison {d : ℕ} {β : ℝ} {scale : TorusScale}
+    (P : PeriodicData d β scale) (μ : Measure (Configuration d)) where
   pressureError : ℝ → ℕ → ℝ
   pressureErrorLimit : ∀ h > 0, Tendsto (pressureError h) atTop (𝓝 0)
   pressureJensen : ∀ h > 0, ∀ n, rootTreePressure μ h ≤
@@ -133,17 +131,31 @@ structure ErgodicData {d : ℕ} {β : ℝ} {scale : TorusScale} (P : PeriodicDat
       comparisonConstant S * ∑ i ∈ S, (diffuseLocalProbability μ m r {i} - boundaryAvg h m r n S {i})
   boundaryError : ∀ h, 0 < h → ∀ m r S U, U ⊆ S → ∀ ε, 0 < ε → ∃ N, ∀ n ≥ N,
     |boundaryAvg h m r n S U - P.p h n U| < ε
-  diffuseRadiusLimit : ∀ m S ε, 0 < ε → ∃ R, ∀ r ≥ R,
-    |diffuseLocalProbability μ m r S - (δ μ S +
-      diffuseInfiniteClassProbability μ S / (1 + m * (1 - δ μ {0})))| < ε
-  singlePath : ∀ a b, finiteTwoPoint μ a b =
-    pathSum (fun γ : LatticePath d a b => pathWeight β γ * δ μ (pathSites γ))
-  doublePath : ∀ a u v b, μ.real (twoFinite a u v b) =
-    pathSum (fun γη : LatticePath d a u × LatticePath d b v =>
-      if Disjoint (pathSites γη.1) (pathSites γη.2) then
-        (pathWeight β γη.1 * pathWeight β γη.2) *
-          δ μ (pathSites γη.1 ∪ pathSites γη.2) else 0)
-  cuts : ExactCutIdentities β μ
+
+/-- Halberstam and Hutchcroft's Theorem 1.4 for stationary wired Gibbs laws.
+Each vertex of an infinite tree starts a unique infinite simple path. -/
+def OneEndedInput {d : ℕ} : Prop :=
+  ∀ β (μ : Measure (Configuration d)), IsWiredGibbs β μ → TranslationInvariantLaw μ →
+    ∀ᵐ ω ∂μ, HasOneEndedTrees ω
+
+/-- The data used in the connection bounds for an ergodic Gibbs law. -/
+structure ErgodicData {d : ℕ} {β : ℝ} {scale : TorusScale}
+    (P : PeriodicData d β scale) (μ : Measure (Configuration d))
+    extends ErgodicComparison P μ where
+  wired : IsWiredGibbs β μ
+  stationary : TranslationInvariantLaw μ
+  ergodic : TranslationErgodicLaw μ
+  noTwoInfiniteSides : ∀ᵐ ω ∂μ, HasNoTwoInfiniteSides ω
+  spatial : ∀ᵐ ω ∂μ, Tendsto (fun r => infiniteSiteFraction r ω) atTop
+    (𝓝 (μ.real (percolatesAt 0)))
+
+theorem ErgodicData.probability {d : ℕ} {β : ℝ} {scale : TorusScale}
+    {P : PeriodicData d β scale} {μ : Measure (Configuration d)} (H : ErgodicData P μ) :
+    IsProbabilityMeasure μ := H.wired.2.1
+
+theorem ErgodicData.forest {d : ℕ} {β : ℝ} {scale : TorusScale}
+    {P : PeriodicData d β scale} {μ : Measure (Configuration d)} (H : ErgodicData P μ) :
+    ∀ᵐ ω ∂μ, IsLatticeForest ω := H.wired.2.2.1
 
 /-- The finite-pattern identification and both finite-connection bounds. -/
 theorem finiteConnections {d : ℕ} {β : ℝ} {scale : TorusScale} {P : PeriodicData d β scale}
@@ -154,9 +166,14 @@ theorem finiteConnections {d : ℕ} {β : ℝ} {scale : TorusScale} {P : Periodi
     (∀ a u v b, μ.real (twoFinite a u v b) ≤ finiteTwoPoint μ a u * finiteTwoPoint μ b v) := by
   letI : IsProbabilityMeasure μ := H.probability
   have hpressure : δ μ {0} ≤ P.q :=
-    rootDensity_le_periodic_of_eps μ (fun n h => P.p h n {0}) P.qField P.q
-      P.oneSiteMeasurable P.qFieldMeasurable (fun n s _ => P.pRange s n {0})
-      P.oneSite P.qLimit H.pressureError H.pressureErrorLimit H.pressureJensen
+    rootDensity_le_periodic_of_eps μ (fun n h => P.p h n {0}) P.measurableField P.q
+      P.oneSiteMeasurable P.measurable_measurableField (fun n s _ => P.pRange s n {0})
+      (fun h hh => by simpa [PeriodicData.measurableField, hh] using P.oneSite h hh)
+      (fun ε hε => by
+        obtain ⟨η, hη, hh⟩ := P.qLimit ε hε
+        exact ⟨η, hη, fun h hpos hlt => by
+          simpa [PeriodicData.measurableField, hpos] using hh h hpos hlt⟩)
+      H.pressureError H.pressureErrorLimit H.pressureJensen
   have hK (S : Finset (Lattice d)) : 0 ≤ H.comparisonConstant S * S.card :=
     mul_nonneg (H.comparisonNonneg S) (Nat.cast_nonneg _)
   have hcompact := compactFieldComparison_of_weightedAverages
@@ -169,7 +186,9 @@ theorem finiteConnections {d : ℕ} {β : ℝ} {scale : TorusScale} {P : Periodi
   have hθ : 0 < 1 - δ μ {0} := by linarith [P.thetaPos, hpressure]
   have hsqueeze := finiteSetSqueeze_of_diffuse hK
     (stationary_finite_density H.stationary (measurableSet_percolatesAt 0))
-    (diffuseApprox_of_normalizedLimit hθ H.diffuseRadiusLimit) hcompact
+    (diffuseApprox_of_normalizedLimit hθ
+      (diffuseRadiusApprox_of_spatialErgodic
+        (by have := P.dimension; omega) μ H.stationary H.spatial)) hcompact
   obtain ⟨hq, happ⟩ :=
     identifyFiniteSets P.p (δ μ) P.qField P.q (δ μ {0}) 0
       (fun S => H.comparisonConstant S * S.card)
@@ -178,16 +197,18 @@ theorem finiteConnections {d : ℕ} {β : ℝ} {scale : TorusScale} {P : Periodi
   have hrange (S : Finset (Lattice d)) : 0 ≤ δ μ S ∧ δ μ S ≤ 1 := by
     refine ⟨measureReal_nonneg, ?_⟩
     simpa [δ] using (measureReal_mono (μ := μ) (Set.subset_univ (separatedFinite S)))
-  have hprod := disjointSetProduct P.pRange hrange happ P.disjointProduct
+  have hprod := disjointSetProduct P.pRange hrange happ (P.disjointProduct H.wired.1)
   have hpath (a b : Lattice d) :=
     pathSum_le_of_periodic happ pathSites (pathWeight β) (fun _ => pow_nonneg hβ _)
       (fun h n => P.tau h n (b - a)) (P.tauLimit (b - a))
-      (P.tauConvergence (b - a)) (P.finitePathLists a b)
+      (P.tauConvergence (b - a))
+      (fun s h _ => periodicPattern_pathList_eventually scale β hβ a b s h)
   refine ⟨by linarith, happ, ?_, ?_⟩
   · intro a b
-    exact (H.singlePath a b).le.trans (hpath a b).2
+    exact (H.wired.finiteTwoPoint_latticePaths a b).le.trans (hpath a b).2
   · intro a u v b
-    rw [H.doublePath, H.singlePath a u, H.singlePath b v]
+    rw [H.wired.twoFinite_latticePaths a u v b,
+      H.wired.finiteTwoPoint_latticePaths a u, H.wired.finiteTwoPoint_latticePaths b v]
     exact twoPathSum_le (δ μ) (fun S => (hrange S).1) hprod
       pathSites pathSites (pathWeight β) (pathWeight β)
       (fun _ => pow_nonneg hβ _) (fun _ => pow_nonneg hβ _)
@@ -251,7 +272,9 @@ theorem infiniteConnectionEnvelope {d : ℕ} {β : ℝ} {scale : TorusScale} {P 
   apply cut_bound (meanPathVertices := finitePathVertexMean μ 0) Q hβ latticeKernel_nonneg
     hs hf (fun _ _ _ => measureReal_nonneg) hpair
   intro x hsum
-  obtain ⟨h₁, h₂⟩ := H.cuts.real_bounds hβ (H.forest.mono fun _ h => h.1) x hsum
+  let cuts : ExactCutIdentities β μ :=
+    ⟨H.wired.firstCutIdentity H.noTwoInfiniteSides 0, H.wired.secondCutIdentity 0⟩
+  obtain ⟨h₁, h₂⟩ := cuts.real_bounds hβ (H.forest.mono fun _ h => h.1) x hsum
   exact ⟨h₁, h₂.le⟩
 
 /-- Away from a finite exceptional set, two vertices have arbitrarily small
@@ -499,7 +522,7 @@ theorem connectionBounds_of_stationaryMixture {d : ℕ} {β : ℝ} (hβ : 0 ≤ 
     filter_upwards [H.ergodic] with i hi
     obtain ⟨Hi⟩ := hi
     have hpatterns := eq_of_iteratedApprox (finiteConnections Hi hβ).2.1 h0.2.1
-    rw [Hi.singlePath, H₀.singlePath, hpatterns]
+    rw [Hi.wired.finiteTwoPoint_latticePaths, H₀.wired.finiteTwoPoint_latticePaths, hpatterns]
   have hSingle (a b : Lattice d) : finiteTwoPoint μ a b = finiteTwoPoint μ₀ a b :=
     H.measureReal_eq_of_ae (measurableSet_sameFinite a b) measureReal_nonneg (hSame a b)
   refine ⟨fun a b => (hSingle a b).trans_le (h0.2.2.1 a b), ?_, ?_⟩
@@ -576,12 +599,20 @@ structure WiredErgodicDecomposition {d : ℕ} (β : ℝ)
 theorem WiredErgodicDecomposition.toMixture {d : ℕ} {β : ℝ} {scale : TorusScale}
     {μ : Measure (Configuration d)} {ι : Type*} [MeasurableSpace ι]
     {P : PeriodicData d β scale} (H : WiredErgodicDecomposition β μ ι)
+    (spatial : SpatialErgodicInput (d := d))
+    (oneEnded : OneEndedInput (d := d))
     (bridge : ∀ ν, IsWiredGibbs β ν → TranslationInvariantLaw ν →
-      TranslationErgodicLaw ν → Nonempty (ErgodicData P ν)) :
+      TranslationErgodicLaw ν → Nonempty (ErgodicComparison P ν)) :
     Nonempty (ErgodicMixture P μ ι) := by
   refine ⟨⟨H.mixing, H.probability, H.component, ?_, H.measurableEvaluation, H.disintegrates⟩⟩
   filter_upwards [H.componentLaws] with i hi
-  exact bridge _ hi.1 hi.2.1 hi.2.2
+  obtain ⟨B⟩ := bridge _ hi.1 hi.2.1 hi.2.2
+  exact ⟨{ toErgodicComparison := B
+           wired := hi.1
+           stationary := hi.2.1
+           ergodic := hi.2.2
+           noTwoInfiniteSides := hi.1.ae_noTwoInfiniteSides (oneEnded _ _ hi.1 hi.2.1)
+           spatial := spatial _ hi.1.2.1 hi.2.1 hi.2.2 }⟩
 
 /-- The conditional high-dimensional conclusion for the actual wired Gibbs
 specification and the actual marked tori at one fixed scale. The decomposition
@@ -592,9 +623,11 @@ theorem highDimensionalArborealGas {d : ℕ} (hd : 5 ≤ d)
     (periodic : ∀ β > β₀, PeriodicData d β scale)
     (decomposes : ∀ β > β₀, ∀ μ : Measure (Configuration d), IsWiredGibbs β μ → TranslationInvariantLaw μ →
       Nonempty (WiredErgodicDecomposition β μ ι))
+    (spatial : SpatialErgodicInput (d := d))
+    (oneEnded : OneEndedInput (d := d))
     (bridge : ∀ β (hβ : β₀ < β) μ, IsWiredGibbs β μ →
       TranslationInvariantLaw μ → TranslationErgodicLaw μ →
-      Nonempty (ErgodicData (periodic β hβ) μ)) :
+      Nonempty (ErgodicComparison (periodic β hβ) μ)) :
     ∀ β (hβ : β₀ < β), ∃ C : ℝ, 0 ≤ C ∧
       ∀ μ, IsWiredGibbs β μ → TranslationInvariantLaw μ →
         (∀ᵐ ω ∂μ, (infiniteTrees ω).Infinite) ∧
@@ -607,7 +640,7 @@ theorem highDimensionalArborealGas {d : ℕ} (hd : 5 ≤ d)
     uniformInfiniteConnectionPower (ι := ι) (P := periodic β hβ) hβ'
   refine ⟨C, hC, fun μ hG hstat => ?_⟩
   obtain ⟨H⟩ := decomposes β hβ μ hG hstat
-  obtain ⟨hmix⟩ := H.toMixture (bridge β hβ)
+  obtain ⟨hmix⟩ := H.toMixture spatial oneEnded (bridge β hβ)
   exact ⟨infinitelyMany_of_stationaryMixture hd hβ' hmix, density_of_stationaryMixture hβ' hmix,
     (periodic β hβ).thetaPos, hpower μ hmix⟩
 
