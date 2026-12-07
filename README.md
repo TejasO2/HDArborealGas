@@ -4,8 +4,8 @@ A Lean 4 formalization of a high-dimensional arboreal gas argument. The main
 theorem is [`highDimensionalArborealGas`](ArborealGas/Main.lean).
 
 **Status.** The final conclusion is conditional on the remaining finite-volume
-comparisons listed below. Lean checks the diffuse-field limit, the two torus
-comparisons, the two lattice path expansions, and both edge-cut identities
+comparisons listed below. Lean checks the pressure comparison, the diffuse-field limit,
+the two torus comparisons, the two lattice path expansions, and both edge-cut identities
 from the stated literature inputs and the wired Gibbs rule. The repository
 contains no `sorry` proofs or custom axioms.
 
@@ -41,6 +41,12 @@ with bulk edge weight β and ghost-edge weight h.
 
 ## Reading the proof
 
+- [`PressureComparison.lean`](ArborealGas/PressureComparison.lean) applies
+  Jensen's inequality to the finite DLR expectation of the field weight.
+  Deleting boundary edges leaves the same interior bulk weights in the box
+  and torus, at a cost proportional to the boundary size. The torus
+  log-partition increment is the integral of the singleton unmarked
+  probability, which gives the lower bound on the density of infinite trees.
 - [`DiffuseLimit.lean`](ArborealGas/DiffuseLimit.lean) applies the spatial
   ergodic theorem to the wired infinite class. At fixed total field mass, the
   contribution of that class has an explicit limit. It disappears as the
@@ -75,9 +81,8 @@ component. The statements below are part of the manuscript proof.
 
 | Remaining hypothesis | Checked supporting results |
 | --- | --- |
-| Pressure comparison with the torus and a vanishing surface error | [`PressureProof.lean`](ArborealGas/PressureProof.lean) proves the Jensen bound in terms of the actual DLR moment. [`WiredPressureDeletion.lean`](ArborealGas/WiredPressureDeletion.lean) controls deletion of boundary edges, and [`TorusPressureIdentity.lean`](ArborealGas/TorusPressureIdentity.lean) identifies the torus log-partition increment with the pressure integral. The common-core comparison is still needed to connect these bounds. |
-| Comparison of the diffuse and uniform ghost fields in the random wired quotient | [`BoundaryProof.lean`](ArborealGas/BoundaryProof.lean) proves that the pointwise comparison passes through weighted averaging over a common translation window. [`JointMarkSqueeze.lean`](ArborealGas/JointMarkSqueeze.lean) derives the pointwise squeeze from negative association for a joint law of test marks and added-field marks. Construction of that law in the actual wired quotient remains open in Lean. |
-| Vanishing weighted boundary error between the quotient and torus | [`BoundaryCore.lean`](ArborealGas/BoundaryCore.lean) identifies the surviving bulk edge labels after collapsing the boundary to the ghost. [`BoundaryCoupling.lean`](ArborealGas/BoundaryCoupling.lean) bounds the spatial error from pinning couplings with a common pinned law, and [`BoundaryProof.lean`](ArborealGas/BoundaryProof.lean) carries that error through the weighted integral. One still has to identify the pinned probability laws and construct the couplings for the concrete quotient and torus. |
+| Comparison of the diffuse and uniform ghost fields in the random wired quotient | [`DiffuseWindow.lean`](ArborealGas/DiffuseWindow.lean) writes the actual diffuse probability as a common-window average of DLR expectations. [`WiredQuotient.lean`](ArborealGas/WiredQuotient.lean) identifies augmented connectivity after resampling with connectivity in the finite wired quotient. [`BoundaryProof.lean`](ArborealGas/BoundaryProof.lean) passes the pointwise comparison through weighted averaging. [`JointMarkSqueeze.lean`](ArborealGas/JointMarkSqueeze.lean) derives the pointwise squeeze from negative association for a joint law of test marks and added-field marks. Construction of that law in the actual wired quotient remains open in Lean. |
+| Vanishing weighted boundary error between the quotient and torus | [`BoundaryPinContraction.lean`](ArborealGas/BoundaryPinContraction.lean) identifies the labelled forest laws after all boundary pins with a common normalized core law. [`BoundaryCoupling.lean`](ArborealGas/BoundaryCoupling.lean) bounds the spatial error from pinning couplings with a common pinned law, and [`BoundaryProof.lean`](ArborealGas/BoundaryProof.lean) carries that error through the weighted integral. The remaining step is to relate the concrete mark marginals to the labelled model and construct the coupling chain using stochastic covering for those marginals. |
 
 ## Build and audit
 

@@ -34,6 +34,16 @@ theorem markEventWeight_nonneg (m : Finset V → ℝ) (hm : ∀ X, 0 ≤ m X)
   exact Finset.sum_nonneg fun X _ => by split <;> simp [hm]
 
 omit [DecidableEq V] in
+private theorem mass_le_markEventWeight (m : Finset V → ℝ) (hm : ∀ X, 0 ≤ m X)
+    (event : Finset V → Prop) (X : Finset V) (hX : event X) : m X ≤ markEventWeight m event := by
+  classical
+  unfold markEventWeight
+  have h := Finset.single_le_sum (s := (Finset.univ : Finset (Finset V)))
+      (f := fun Y => if event Y then m Y else 0)
+      (fun Y _ => by by_cases he : event Y <;> simp [hm, he]) (Finset.mem_univ X)
+  simpa only [if_pos hX] using h
+
+omit [DecidableEq V] in
 theorem markObservedConditional_nonneg (m : Finset V → ℝ) (hm : ∀ X, 0 ≤ m X)
     (event : Finset V → Prop) (observe : Finset V → Finset V) (A : Finset V) :
     0 ≤ markObservedConditional m event observe A :=
@@ -180,6 +190,50 @@ theorem forceMarkPin (cover : StrongRayleighStochasticCovering) {V : Type}
     field_simp [hr.ne', hr₀.ne', hr₁.ne']
     ring
   exact ⟨cast (congrArg (fun q => FiniteCoupling q _ MarksCover) hmixed) π⟩
+
+/-- A pin with positive mass can be forced even if its complementary
+event has zero mass. In the latter case the two observed laws coincide. -/
+theorem forcePositiveMarkPin (cover : StrongRayleighStochasticCovering) {V : Type}
+    [Fintype V] [DecidableEq V] (m : Finset V → ℝ)
+    (hm : ∀ X, 0 ≤ m X) (htotal : ∑ X, m X = 1) (hstable : StronglyRayleigh m)
+    (D U : Finset V) (i : V) (hU : U ⊆ D) (hiD : i ∉ D)
+    (h₁ : 0 < markPinWeight m (insert i D) (insert i U)) :
+    Nonempty (FiniteCoupling
+      (markObservedConditional m (fun X => X ∩ D = U) (fun X => X \ insert i D))
+      (markPinRemainderMass m (insert i D) (insert i U)) MarksCover) := by
+  classical
+  by_cases h₀ : 0 < markPinWeight m (insert i D) U
+  · exact forceMarkPin cover m hm htotal hstable D U i hU hiD h₀ h₁
+  let e₀ (X : Finset V) := X ∩ insert i D = U
+  let e₁ (X : Finset V) := X ∩ insert i D = insert i U
+  let e (X : Finset V) := X ∩ D = U
+  let observe (X : Finset V) := X \ insert i D
+  have hzero : markEventWeight m e₀ = 0 :=
+    le_antisymm (le_of_not_gt h₀) (markEventWeight_nonneg m hm e₀)
+  have hmzero (X : Finset V) (hX : e₀ X) : m X = 0 := by
+    have hxp := mass_le_markEventWeight m hm e₀ X hX
+    rw [hzero] at hxp
+    exact le_antisymm hxp (hm X)
+  have hweight (evt : Finset V → Prop) :
+      markEventWeight m (fun X => e X ∧ evt X) = markEventWeight m (fun X => e₁ X ∧ evt X) := by
+    unfold markEventWeight
+    apply Finset.sum_congr rfl
+    intro X _
+    have hs : e X ↔ e₀ X ∨ e₁ X := pinEvent_split D U i hU hiD X
+    by_cases hX : e₀ X
+    · simp [hmzero X hX]
+    · simp [hs, hX]
+  have heq : markObservedConditional m e observe = markObservedConditional m e₁ observe := by
+    funext A
+    have hden := hweight (fun _ => True)
+    unfold markObservedConditional
+    rw [hweight]
+    congr 1
+    simpa only [and_true] using hden
+  rw [show markPinRemainderMass m (insert i D) (insert i U) =
+    markObservedConditional m e₁ observe from rfl, show markObservedConditional m
+      (fun X => X ∩ D = U) (fun X => X \ insert i D) = markObservedConditional m e observe from rfl, heq]
+  exact ⟨FiniteCoupling.diagonal _ (markObservedConditional_nonneg m hm e₁ observe) _ marksCover_refl⟩
 
 end OnePin
 

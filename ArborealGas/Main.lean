@@ -8,7 +8,7 @@ import ArborealGas.Counting
 import ArborealGas.LatticeBoxes
 import ArborealGas.LatticeKernel
 import ArborealGas.Measurability
-import ArborealGas.LatticePressure
+import ArborealGas.PressureComparison
 import ArborealGas.CountMeasurable
 import ArborealGas.OneEnded
 import ArborealGas.DiffuseLimit
@@ -112,13 +112,9 @@ def SpatialErgodicInput {d : ℕ} : Prop :=
     ∀ᵐ ω ∂μ, Tendsto (fun r => infiniteSiteFraction r ω) atTop
       (𝓝 (μ.real (percolatesAt 0)))
 
-/-- The pressure and boundary comparisons still used in each component. -/
+/-- The boundary comparisons still used in each component. -/
 structure ErgodicComparison {d : ℕ} {β : ℝ} {scale : TorusScale}
     (P : PeriodicData d β scale) (μ : Measure (Configuration d)) where
-  pressureError : ℝ → ℕ → ℝ
-  pressureErrorLimit : ∀ h > 0, Tendsto (pressureError h) atTop (𝓝 0)
-  pressureJensen : ∀ h > 0, ∀ n, rootTreePressure μ h ≤
-    periodicPressure (fun s => P.p s n {0}) h + pressureError h n
   /-- Constant-field probabilities in the random quotient, averaged with the
   same normalization as the compact field. The first set fixes the common
   translation window and the second is the set tested inside it. -/
@@ -173,7 +169,9 @@ theorem finiteConnections {d : ℕ} {β : ℝ} {scale : TorusScale} {P : Periodi
         obtain ⟨η, hη, hh⟩ := P.qLimit ε hε
         exact ⟨η, hη, fun h hpos hlt => by
           simpa [PeriodicData.measurableField, hpos] using hh h hpos hlt⟩)
-      H.pressureError H.pressureErrorLimit H.pressureJensen
+      (fun h => pressureSurfaceError scale d β h (2 * d + 2 * d))
+      (fun h _ => pressureSurfaceError_tendsto_zero scale d β h (2 * d + 2 * d))
+      (fun h hh n => H.wired.box_pressure_comparison (n := n) H.stationary scale hh)
   have hK (S : Finset (Lattice d)) : 0 ≤ H.comparisonConstant S * S.card :=
     mul_nonneg (H.comparisonNonneg S) (Nat.cast_nonneg _)
   have hcompact := compactFieldComparison_of_weightedAverages
@@ -585,7 +583,7 @@ theorem uniformInfiniteConnectionPower {d : ℕ} {β : ℝ} (hβ : 0 ≤ β)
 
 
 /-- The stationary Gibbs decomposition supplied by the literature,
-separated from the model-specific pressure, boundary, and cut obligations. -/
+separated from the model-specific boundary comparisons. -/
 structure WiredErgodicDecomposition {d : ℕ} (β : ℝ)
     (μ : Measure (Configuration d)) (ι : Type*) [MeasurableSpace ι] where
   mixing : Measure ι

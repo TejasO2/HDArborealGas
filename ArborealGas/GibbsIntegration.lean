@@ -177,4 +177,38 @@ theorem IsWiredGibbs.lintegral_reconstructed_eq {d : ℕ} {β : ℝ}
   rw [hF B]
   exact hG.lintegral_exterior_eq hE (Finset.mem_powerset.mp hB) (hm B)
 
+/-- Real-valued form of DLR integration for a nonnegative measurable observable. -/
+theorem IsWiredGibbs.integral_reconstructed_eq {d : ℕ} {β : ℝ}
+    {μ : Measure (Configuration d)} (hG : IsWiredGibbs β μ)
+    {E : Finset (Sym2 (Lattice d))} (hE : ∀ e ∈ E, IsLatticeEdge e)
+    {f : Configuration d → ℝ} (hf : Measurable f) (hn : ∀ ω, 0 ≤ f ω) :
+    (∫ ω, f ω ∂μ) = ∫ ω, ∑ B ∈ E.powerset,
+      (wiredLocalProbability β E B ω).toReal * f (replaceInterior E B ω) ∂μ := by
+  let g (ω : Configuration d) :=
+    ∑ B ∈ E.powerset, (wiredLocalProbability β E B ω).toReal * f (replaceInterior E B ω)
+  have hg : Measurable g := by
+    apply Finset.measurable_sum
+    intro B _
+    exact (((measurable_wiredLocalProbability β E B).mono
+      (exteriorMeasurableSpace_le E) le_rfl).ennreal_toReal).mul
+      (hf.comp ((measurable_replaceInterior E B).mono (exteriorMeasurableSpace_le E) le_rfl))
+  have hgn (ω : Configuration d) : 0 ≤ g ω :=
+    Finset.sum_nonneg (fun _ _ => mul_nonneg ENNReal.toReal_nonneg (hn _))
+  have hconv (ω : Configuration d) :
+      ENNReal.ofReal (g ω) = ∑ B ∈ E.powerset,
+        wiredLocalProbability β E B ω * ENNReal.ofReal (f (replaceInterior E B ω)) := by
+    rw [show g ω = _ from rfl,
+      ENNReal.ofReal_sum_of_nonneg (fun _ _ => mul_nonneg ENNReal.toReal_nonneg (hn _))]
+    apply Finset.sum_congr rfl
+    intro B _
+    have hfin : wiredLocalProbability β E B ω ≠ ⊤ := by
+      unfold wiredLocalProbability
+      split <;> simp
+    rw [ENNReal.ofReal_mul ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hfin]
+  change ∫ ω, f ω ∂μ = ∫ ω, g ω ∂μ
+  rw [integral_eq_lintegral_of_nonneg_ae (Filter.Eventually.of_forall hn) hf.aestronglyMeasurable,
+    integral_eq_lintegral_of_nonneg_ae (Filter.Eventually.of_forall hgn) hg.aestronglyMeasurable]
+  simp_rw [hconv]
+  exact congrArg ENNReal.toReal (hG.lintegral_reconstructed_eq hE hf.ennreal_ofReal)
+
 end ArborealGas

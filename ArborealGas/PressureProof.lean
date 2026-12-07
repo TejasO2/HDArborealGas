@@ -320,28 +320,11 @@ theorem IsWiredGibbs.integral_log_le_log_resampling {d : ℕ} {β : ℝ}
     rw [Real.norm_eq_abs, abs_of_nonneg (hbound ω).1]
     exact (hbound ω).2
   have hmf : Measurable (fun ω => Real.log (f ω)) := Real.measurable_log.comp hf
-  have h₁ := hi hmf hlog_bounds
   have h₂ := hi (havg_meas hmf) (havg_bounds hlog_bounds)
   have h₃ := hi (Real.measurable_log.comp (havg_meas hf)) hlog_avg_bounds
   have heq : (∫ ω, Real.log (f ω) ∂μ) =
-      ∫ ω, avg (fun ω => Real.log (f ω)) ω ∂μ := by
-    have h := hG.lintegral_reconstructed_eq hE hmf.ennreal_ofReal
-    have hconv (ω : Configuration d) :
-        (∑ B ∈ E.powerset, wiredLocalProbability β E B ω *
-            ENNReal.ofReal (Real.log (f (replaceInterior E B ω)))) =
-          ENNReal.ofReal (avg (fun ω => Real.log (f ω)) ω) := by
-      unfold avg
-      rw [ENNReal.ofReal_sum_of_nonneg (fun B _ => mul_nonneg (hm0 ω B) (hlog_bounds _).1)]
-      refine Finset.sum_congr rfl fun B _ => ?_
-      rw [ENNReal.ofReal_mul (hm0 ω B), ENNReal.ofReal_toReal (localProbability_ne_top β E B ω)]
-    simp_rw [hconv] at h
-    rw [← ofReal_integral_eq_lintegral_ofReal h₁ (Eventually.of_forall (fun ω => (hlog_bounds ω).1)),
-      ← ofReal_integral_eq_lintegral_ofReal h₂
-        (Eventually.of_forall (fun ω => (havg_bounds hlog_bounds ω).1))] at h
-    have ha : 0 ≤ ∫ ω, Real.log (f ω) ∂μ := integral_nonneg (fun ω => (hlog_bounds ω).1)
-    have hb : 0 ≤ ∫ ω, avg (fun ω => Real.log (f ω)) ω ∂μ :=
-      integral_nonneg (fun ω => (havg_bounds hlog_bounds ω).1)
-    simpa only [ENNReal.toReal_ofReal ha, ENNReal.toReal_ofReal hb] using congrArg ENNReal.toReal h
+      ∫ ω, avg (fun ω => Real.log (f ω)) ω ∂μ :=
+    hG.integral_reconstructed_eq hE hmf (fun ω => (hlog_bounds ω).1)
   rw [heq]
   apply integral_mono h₂ h₃
   intro ω
@@ -378,11 +361,6 @@ theorem measurable_wiredFieldWeight {d : ℕ} (V : Finset (Lattice d)) {h : ℝ}
   rw [he]
   exact Real.measurable_exp.comp ((Finset.measurable_sum _ (fun a _ =>
     measurable_augmentedSection_pressureGain V h a)).mul_const _)
-
-private theorem integral_log_wiredFieldWeight_nonneg {d : ℕ} {μ : Measure (Configuration d)}
-    (V : Finset (Lattice d)) {h : ℝ} (hh : 0 < h) :
-    0 ≤ ∫ ω, Real.log (wiredFieldWeight V h ω) ∂μ :=
-  integral_nonneg (fun ω => Real.log_nonneg (wiredFieldWeight_one_le V hh.le ω))
 
 /-- The sitewise finite-tree pressure is controlled by the expected logarithm
 of the conditional finite-volume field moment. -/

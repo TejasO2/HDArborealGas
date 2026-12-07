@@ -31,3 +31,13 @@ import ArborealGas
 #print axioms ArborealGas.scaledMarkSqueeze_conditionNoMarks
 #print axioms ArborealGas.periodicPressure_eq_log_torusPartition
 #print axioms ArborealGas.periodicPattern_pathList_eventually
+#print axioms ArborealGas.IsWiredGibbs.box_pressure_comparison
+#print axioms ArborealGas.IsWiredGibbs.diffuseLocalProbability_resampling
+#print axioms ArborealGas.pinnedBoxProductMean_eq_core
+#print axioms ArborealGas.IsWiredGibbs.diffuseLocalProbability_weightedWindow
+#print axioms ArborealGas.wiredAugmentedClass_eq_iff_finiteQuotientReachable
+#print axioms ArborealGas.labelledForest_wiredGhost_iff
+#print axioms ArborealGas.sum_labelledForest_eq_sum_simpleGraphs
+#print axioms ArborealGas.jointGhostMarkMass_probability
+#print axioms ArborealGas.testMarkMoment_jointMarkCoefficient
+#print axioms ArborealGas.forceMarkPins_interior
