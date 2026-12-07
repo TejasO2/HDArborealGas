@@ -3,18 +3,17 @@
 A Lean 4 formalization of a high-dimensional arboreal gas argument. The main
 theorem is [`highDimensionalArborealGas`](ArborealGas/Main.lean).
 
-**Status.** The final conclusion is conditional on the remaining finite-volume
-comparisons listed below. Lean checks the pressure comparison, the diffuse-field limit,
-the two torus comparisons, the two lattice path expansions, and both edge-cut identities
-from the stated literature inputs and the wired Gibbs rule. The repository
-contains no `sorry` proofs or custom axioms.
+**Status.** Lean checks the proof of the main theorem from the literature
+inputs below. The manuscript-specific comparisons, limit arguments and
+identities are proved in the repository. The formalization contains no
+`sorry` proofs or custom axioms.
 
 ## Main result
 
 Fix a dimension `d ≥ 5` and a sufficiently large finite inverse temperature
-β. The periodic estimates use a fixed sufficiently large scale base. Subject
-to the hypotheses in the theorem, every translation-invariant wired Gibbs
-law μ on the nearest-neighbour lattice ℤᵈ satisfies the following.
+β in the range of the periodic estimates, with a fixed sufficiently large
+scale base. Every translation-invariant wired Gibbs law μ on the
+nearest-neighbour lattice ℤᵈ then satisfies the following.
 
 1. There are infinitely many infinite occupied trees almost surely.
 2. The probability that the origin belongs to an infinite tree equals the
@@ -25,6 +24,8 @@ law μ on the nearest-neighbour lattice ℤᵈ satisfies the following.
 An occupied tree is a connected component of the sampled forest.
 [`GibbsSpecification.lean`](ArborealGas/GibbsSpecification.lean) defines the
 wired exterior relation and the integrated Dobrushin–Lanford–Ruelle (DLR) rule.
+At finite β, Halberstam and Hutchcroft's wired augmentation identifies
+the usual stationary arboreal-gas Gibbs laws with this formulation.
 [`Torus.lean`](ArborealGas/Torus.lean) defines the finite marked forest law
 with bulk edge weight β and ghost-edge weight h.
 
@@ -74,15 +75,32 @@ with bulk edge weight β and ghost-edge weight h.
   finite number of infinite trees by comparing the lower bound on same-tree
   pairs with the decay estimate.
 
-## Remaining manuscript hypotheses
+## The finite-volume comparisons
 
-The main theorem still takes an `ErgodicComparison` for each ergodic
-component. The statements below are part of the manuscript proof.
+The pressure comparison gives the lower density bound. To identify the
+entire finite-tree pattern law, the proof averages over shifts of a compact
+field with fixed total mass. Inside each box, the Gibbs rule conditions on
+the exterior configuration and produces a finite wired quotient.
 
-| Remaining hypothesis | Checked supporting results |
-| --- | --- |
-| Comparison of the diffuse and uniform ghost fields in the random wired quotient | [`DiffuseWindow.lean`](ArborealGas/DiffuseWindow.lean) writes the actual diffuse probability as a common-window average of DLR expectations. [`WiredQuotient.lean`](ArborealGas/WiredQuotient.lean) identifies augmented connectivity after resampling with connectivity in the finite wired quotient. [`BoundaryProof.lean`](ArborealGas/BoundaryProof.lean) passes the pointwise comparison through weighted averaging. [`JointMarkSqueeze.lean`](ArborealGas/JointMarkSqueeze.lean) derives the pointwise squeeze from negative association for a joint law of test marks and added-field marks. Construction of that law in the actual wired quotient remains open in Lean. |
-| Vanishing weighted boundary error between the quotient and torus | [`BoundaryPinContraction.lean`](ArborealGas/BoundaryPinContraction.lean) identifies the labelled forest laws after all boundary pins with a common normalized core law. [`BoundaryCoupling.lean`](ArborealGas/BoundaryCoupling.lean) bounds the spatial error from pinning couplings with a common pinned law, and [`BoundaryProof.lean`](ArborealGas/BoundaryProof.lean) carries that error through the weighted integral. The remaining step is to relate the concrete mark marginals to the labelled model and construct the coupling chain using stochastic covering for those marginals. |
+- [`CompactFieldResampling.lean`](ArborealGas/CompactFieldResampling.lean)
+  identifies the compact field in that quotient with the diffuse tilt of
+  the original Gibbs law.
+- [`BoundaryComparison.lean`](ArborealGas/BoundaryComparison.lean) compares
+  the uniform-field quotient and torus laws after pinning their boundary
+  marks. They give the same normalized law after contraction. Stochastic
+  covering bounds the number of interior discrepancies by the number of
+  pins, and their contribution vanishes after averaging over shifts.
+- [`WiredFieldSqueeze.lean`](ArborealGas/WiredFieldSqueeze.lean) combines
+  parallel edge weights in the finite wired quotient and applies negative
+  association to a joint law of test marks and added-field marks.
+  [`WeightedCompactComparison.lean`](ArborealGas/WeightedCompactComparison.lean)
+  averages the comparison using the same shifts and weights for the full
+  pattern and each singleton.
+
+The spatial ergodic theorem controls the diffuse radius limit at fixed
+mass. The later mass limit removes the contribution of the infinite wired
+class. Together with the boundary estimates, this identifies finite-tree
+patterns in each ergodic component with their common torus limits.
 
 ## Build and audit
 
@@ -97,4 +115,4 @@ version 4.19.0.
 [`Audit.lean`](Audit.lean) prints the axiom dependencies of the main theorem
 and supporting results. Lean reports only the usual foundational axioms
 `propext`, `Classical.choice`, and `Quot.sound`. The theorem signatures
-record the explicit mathematical hypotheses.
+record the literature hypotheses explicitly as parameters.

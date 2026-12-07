@@ -9,6 +9,8 @@ import ArborealGas.LatticeBoxes
 import ArborealGas.LatticeKernel
 import ArborealGas.Measurability
 import ArborealGas.PressureComparison
+import ArborealGas.WeightedCompactComparison
+import ArborealGas.WiredFieldSqueeze
 import ArborealGas.CountMeasurable
 import ArborealGas.OneEnded
 import ArborealGas.DiffuseLimit
@@ -19,10 +21,10 @@ import ArborealGas.MarkedTorus
 import ArborealGas.LatticeDecay
 
 /-!
-# A conditional theorem for the high-dimensional arboreal gas
+# The high-dimensional arboreal gas
 
-The inputs explicitly record the periodic results, the ergodic decomposition,
-and the interface with the Gibbs specification.
+The hypotheses record the external periodic estimates, the ergodic
+and one-endedness inputs, and the two finite negative dependence theorems.
 -/
 
 namespace ArborealGas
@@ -112,21 +114,10 @@ def SpatialErgodicInput {d : ℕ} : Prop :=
     ∀ᵐ ω ∂μ, Tendsto (fun r => infiniteSiteFraction r ω) atTop
       (𝓝 (μ.real (percolatesAt 0)))
 
-/-- The boundary comparisons still used in each component. -/
-structure ErgodicComparison {d : ℕ} {β : ℝ} {scale : TorusScale}
-    (P : PeriodicData d β scale) (μ : Measure (Configuration d)) where
-  /-- Constant-field probabilities in the random quotient, averaged with the
-  same normalization as the compact field. The first set fixes the common
-  translation window and the second is the set tested inside it. -/
-  boundaryAvg : ℝ → ℕ → ℕ → ℕ → Finset (Lattice d) → Finset (Lattice d) → ℝ
-  comparisonConstant : Finset (Lattice d) → ℝ
-  comparisonNonneg : ∀ S, 0 ≤ comparisonConstant S
-  weightedComparison : ∀ h, 0 < h → ∀ m, ∃ R, ∀ r ≥ R, ∀ S, ∃ N, ∀ n ≥ N,
-    boundaryAvg h m r n S S ≤ diffuseLocalProbability μ m r S ∧
-    diffuseLocalProbability μ m r S ≤ boundaryAvg h m r n S S +
-      comparisonConstant S * ∑ i ∈ S, (diffuseLocalProbability μ m r {i} - boundaryAvg h m r n S {i})
-  boundaryError : ∀ h, 0 < h → ∀ m r S U, U ⊆ S → ∀ ε, 0 < ε → ∃ N, ∀ n ≥ N,
-    |boundaryAvg h m r n S U - P.p h n U| < ε
+theorem diffuseComparisonConstant_nonneg {d : ℕ} (S : Finset (Lattice d)) :
+    0 ≤ diffuseComparisonConstant S := by
+  unfold diffuseComparisonConstant
+  positivity
 
 /-- Halberstam and Hutchcroft's Theorem 1.4 for stationary wired Gibbs laws.
 Each vertex of an infinite tree starts a unique infinite simple path. -/
@@ -136,9 +127,9 @@ def OneEndedInput {d : ℕ} : Prop :=
 
 /-- The data used in the connection bounds for an ergodic Gibbs law. -/
 structure ErgodicData {d : ℕ} {β : ℝ} {scale : TorusScale}
-    (P : PeriodicData d β scale) (μ : Measure (Configuration d))
-    extends ErgodicComparison P μ where
+    (P : PeriodicData d β scale) (μ : Measure (Configuration d)) where
   wired : IsWiredGibbs β μ
+  covering : StrongRayleighStochasticCovering
   stationary : TranslationInvariantLaw μ
   ergodic : TranslationErgodicLaw μ
   noTwoInfiniteSides : ∀ᵐ ω ∂μ, HasNoTwoInfiniteSides ω
@@ -172,10 +163,26 @@ theorem finiteConnections {d : ℕ} {β : ℝ} {scale : TorusScale} {P : Periodi
       (fun h => pressureSurfaceError scale d β h (2 * d + 2 * d))
       (fun h _ => pressureSurfaceError_tendsto_zero scale d β h (2 * d + 2 * d))
       (fun h hh n => H.wired.box_pressure_comparison (n := n) H.stationary scale hh)
-  have hK (S : Finset (Lattice d)) : 0 ≤ H.comparisonConstant S * S.card :=
-    mul_nonneg (H.comparisonNonneg S) (Nat.cast_nonneg _)
+  have hK (S : Finset (Lattice d)) : 0 ≤ diffuseComparisonConstant S * S.card :=
+    mul_nonneg (diffuseComparisonConstant_nonneg S) (Nat.cast_nonneg _)
+  have hweighted := H.wired.diffuseBoundaryComparison_eventual_of_pointwise
+    (by have := P.dimension; omega) H.stationary scale (by
+      intro side ω hω t h ht hh T hT
+      have hc := wiredFieldPattern_compact_comparison (m := side) P.starStability
+        P.negativeAssociation ω hω H.wired.1 t (fun a => h - t a) ht
+        (fun a _ => sub_pos.mpr (hh a)) T hT
+      have hfield : (fun a => t a + (h - t a)) = (fun _ => h) := by
+        funext a
+        ring
+      dsimp only at hc ⊢
+      simp only [hfield] at hc
+      exact ⟨sub_nonneg.mp hc.1,
+        (sub_le_iff_le_add.mp hc.2).trans_eq (add_comm _ _)⟩)
   have hcompact := compactFieldComparison_of_weightedAverages
-    H.comparisonConstant H.comparisonNonneg H.weightedComparison H.boundaryError
+    diffuseComparisonConstant diffuseComparisonConstant_nonneg hweighted
+    (fun h hh m r S U hU ε hε =>
+      diffuseBoundaryAverage_eventual_error H.covering P.starStability scale H.wired.1 μ H.forest
+        hh m r S U hU hε)
     (by
       intro h hh i ε hε
       obtain ⟨N, hN⟩ := P.oneSite h hh ε hε
@@ -189,7 +196,7 @@ theorem finiteConnections {d : ℕ} {β : ℝ} {scale : TorusScale} {P : Periodi
         (by have := P.dimension; omega) μ H.stationary H.spatial)) hcompact
   obtain ⟨hq, happ⟩ :=
     identifyFiniteSets P.p (δ μ) P.qField P.q (δ μ {0}) 0
-      (fun S => H.comparisonConstant S * S.card)
+      (fun S => diffuseComparisonConstant S * S.card)
       hK hpressure P.qLimit rfl P.oneSite hsqueeze
   have hρ := density_identity μ (measurableSet_percolatesAt 0)
   have hrange (S : Finset (Lattice d)) : 0 ≤ δ μ S ∧ δ μ S ≤ 1 := by
@@ -582,8 +589,7 @@ theorem uniformInfiniteConnectionPower {d : ℕ} {β : ℝ} (hβ : 0 ≤ β)
     _ = _ := by ring
 
 
-/-- The stationary Gibbs decomposition supplied by the literature,
-separated from the model-specific boundary comparisons. -/
+/-- The stationary Gibbs decomposition supplied by the literature. -/
 structure WiredErgodicDecomposition {d : ℕ} (β : ℝ)
     (μ : Measure (Configuration d)) (ι : Type*) [MeasurableSpace ι] where
   mixing : Measure ι
@@ -599,22 +605,21 @@ theorem WiredErgodicDecomposition.toMixture {d : ℕ} {β : ℝ} {scale : TorusS
     {P : PeriodicData d β scale} (H : WiredErgodicDecomposition β μ ι)
     (spatial : SpatialErgodicInput (d := d))
     (oneEnded : OneEndedInput (d := d))
-    (bridge : ∀ ν, IsWiredGibbs β ν → TranslationInvariantLaw ν →
-      TranslationErgodicLaw ν → Nonempty (ErgodicComparison P ν)) :
+    (covering : StrongRayleighStochasticCovering) :
     Nonempty (ErgodicMixture P μ ι) := by
   refine ⟨⟨H.mixing, H.probability, H.component, ?_, H.measurableEvaluation, H.disintegrates⟩⟩
   filter_upwards [H.componentLaws] with i hi
-  obtain ⟨B⟩ := bridge _ hi.1 hi.2.1 hi.2.2
-  exact ⟨{ toErgodicComparison := B
-           wired := hi.1
+  exact ⟨{ wired := hi.1
+           covering := covering
            stationary := hi.2.1
            ergodic := hi.2.2
            noTwoInfiniteSides := hi.1.ae_noTwoInfiniteSides (oneEnded _ _ hi.1 hi.2.1)
            spatial := spatial _ hi.1.2.1 hi.2.1 hi.2.2 }⟩
 
-/-- The conditional high-dimensional conclusion for the actual wired Gibbs
-specification and the actual marked tori at one fixed scale. The decomposition
-and manuscript-specific bridges are separate inputs. -/
+/-- At sufficiently large finite inverse temperature, every stationary wired
+Gibbs law has infinitely many infinite trees, the periodic origin density, and
+a uniform same-tree bound. The inputs are the periodic estimates, the ergodic
+and one-endedness theorems, and the finite negative dependence theorems. -/
 theorem highDimensionalArborealGas {d : ℕ} (hd : 5 ≤ d)
     {ι : Type*} [MeasurableSpace ι]
     (scale : TorusScale) (β₀ : ℝ) (hβ₀ : 0 ≤ β₀)
@@ -623,9 +628,7 @@ theorem highDimensionalArborealGas {d : ℕ} (hd : 5 ≤ d)
       Nonempty (WiredErgodicDecomposition β μ ι))
     (spatial : SpatialErgodicInput (d := d))
     (oneEnded : OneEndedInput (d := d))
-    (bridge : ∀ β (hβ : β₀ < β) μ, IsWiredGibbs β μ →
-      TranslationInvariantLaw μ → TranslationErgodicLaw μ →
-      Nonempty (ErgodicComparison (periodic β hβ) μ)) :
+    (covering : StrongRayleighStochasticCovering) :
     ∀ β (hβ : β₀ < β), ∃ C : ℝ, 0 ≤ C ∧
       ∀ μ, IsWiredGibbs β μ → TranslationInvariantLaw μ →
         (∀ᵐ ω ∂μ, (infiniteTrees ω).Infinite) ∧
@@ -638,7 +641,7 @@ theorem highDimensionalArborealGas {d : ℕ} (hd : 5 ≤ d)
     uniformInfiniteConnectionPower (ι := ι) (P := periodic β hβ) hβ'
   refine ⟨C, hC, fun μ hG hstat => ?_⟩
   obtain ⟨H⟩ := decomposes β hβ μ hG hstat
-  obtain ⟨hmix⟩ := H.toMixture spatial oneEnded (bridge β hβ)
+  obtain ⟨hmix⟩ := H.toMixture (P := periodic β hβ) spatial oneEnded covering
   exact ⟨infinitelyMany_of_stationaryMixture hd hβ' hmix, density_of_stationaryMixture hβ' hmix,
     (periodic β hβ).thetaPos, hpower μ hmix⟩
 

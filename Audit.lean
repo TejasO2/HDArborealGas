@@ -41,3 +41,7 @@ import ArborealGas
 #print axioms ArborealGas.jointGhostMarkMass_probability
 #print axioms ArborealGas.testMarkMoment_jointMarkCoefficient
 #print axioms ArborealGas.forceMarkPins_interior
+#print axioms ArborealGas.diffuseBoundaryAverage_eventual_error
+#print axioms ArborealGas.wiredFieldPattern_compact_comparison
+#print axioms ArborealGas.IsWiredGibbs.diffuseBoundaryComparison_eventual_of_pointwise
+#check ArborealGas.highDimensionalArborealGas
