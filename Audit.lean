@@ -1,0 +1,17 @@
+import ArborealGas
+
+#print axioms ArborealGas.highDimensionalArborealGas
+#print axioms ArborealGas.infinitelyMany_of_stationaryMixture
+#print axioms ArborealGas.finiteConnections
+#print axioms ArborealGas.finitePatterns_of_stationaryMixture
+#print axioms ArborealGas.farTwoFinite
+#print axioms ArborealGas.markFieldSqueeze_of_coupling
+#print axioms ArborealGas.greenConvolution_tendsto_zero
+#print axioms ArborealGas.integrated_localMass_eq_pow_mul
+#print axioms ArborealGas.connectionBounds_of_stationaryMixture
+#print axioms ArborealGas.uniformInfiniteConnectionPower
+#print axioms ArborealGas.latticeKernel_convolution_le
+#print axioms ArborealGas.IsWiredGibbs.local_odds
+#print axioms ArborealGas.ExactCutIdentities.real_bounds
+#print axioms ArborealGas.torusUnmarked_iff_not_ghost_reachable
+#print axioms ArborealGas.periodicPattern_zeroField_singleton
