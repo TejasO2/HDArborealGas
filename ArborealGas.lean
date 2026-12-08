@@ -12,5 +12,6 @@ import ArborealGas.JointMarkSqueeze
 import ArborealGas.ParallelEdgeWeights
 import ArborealGas.Resampling
 import ArborealGas.StochasticCovering
+import ArborealGas.Uniqueness
 import ArborealGas.WiredGhostForest
 import ArborealGas.WiredQuotient

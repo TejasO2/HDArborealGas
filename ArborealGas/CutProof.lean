@@ -9,11 +9,11 @@ namespace ArborealGas
 open Classical MeasureTheory SimpleGraph
 open scoped BigOperators ENNReal Sym2
 
-private theorem exterior_singleton {d : ℕ} (ω : Configuration d) (u v : Lattice d) :
+theorem exterior_singleton {d : ℕ} (ω : Configuration d) (u v : Lattice d) :
     exteriorConfiguration {s(u,v)} ω = ω.deleteEdges {s(u,v)} := by
   simp [exteriorConfiguration]
 
-private theorem exterior_singleton_eq_self {d : ℕ} {ω : Configuration d}
+theorem exterior_singleton_eq_self {d : ℕ} {ω : Configuration d}
     {u v : Lattice d} (h : ¬ω.Adj u v) :
     exteriorConfiguration {s(u,v)} ω = ω := by
   rw [exterior_singleton, deleteEdges_eq_self]
@@ -27,7 +27,7 @@ private theorem tree_mono {d : ℕ} {G H : Configuration d} (h : @LE.le (SimpleG
   rw [ConnectedComponent.eq] at hx ⊢
   exact hx.mono h
 
-private theorem mem_tree_iff {d : ℕ} (G : Configuration d) (x u : Lattice d) :
+theorem mem_tree_iff {d : ℕ} (G : Configuration d) (x u : Lattice d) :
     x ∈ tree G u ↔ G.Reachable u x := by
   change G.connectedComponentMk x = G.connectedComponentMk u ↔ _
   rw [ConnectedComponent.eq, reachable_comm]
@@ -36,7 +36,7 @@ private theorem dart_edge_eq {V : Type*} {G : SimpleGraph V} (e : G.Dart) {u v :
     (hu : e.fst = u) (hv : e.snd = v) : e.edge = s(u,v) :=
   congrArg Sym2.mk (Prod.ext hu hv)
 
-private theorem tree_delete_union {d : ℕ} {G : Configuration d} (hG : G.IsAcyclic)
+theorem tree_delete_union {d : ℕ} {G : Configuration d} (hG : G.IsAcyclic)
     {u v : Lattice d} (huv : G.Adj u v) :
     tree G u = tree (G.deleteEdges {s(u,v)}) u ∪ tree (G.deleteEdges {s(u,v)}) v := by
   ext z
@@ -78,7 +78,7 @@ private theorem interior_singleton_empty {d : ℕ} (u v : Lattice d) :
   ext ω
   simp [interiorConfigurationEvent, Set.inter_singleton_eq_empty, mem_edgeSet]
 
-private theorem local_odds_singleton {d : ℕ} {β : ℝ} {μ : Measure (Configuration d)}
+theorem local_odds_singleton {d : ℕ} {β : ℝ} {μ : Measure (Configuration d)}
     (hG : IsWiredGibbs β μ) {u v : Lattice d} (huv : nearestNeighbour u v)
     {A : Set (Configuration d)} (hA : MeasurableSet A)
     (hclass : ∀ ω ∈ exteriorConfiguration {s(u,v)} ⁻¹' A,

@@ -44,4 +44,11 @@ import ArborealGas
 #print axioms ArborealGas.diffuseBoundaryAverage_eventual_error
 #print axioms ArborealGas.wiredFieldPattern_compact_comparison
 #print axioms ArborealGas.IsWiredGibbs.diffuseBoundaryComparison_eventual_of_pointwise
+#print axioms ArborealGas.measure_isolated_sites_congr
+#print axioms ArborealGas.IsWiredGibbs.measure_sealed_forest
+#print axioms ArborealGas.finiteForestData_map_eq_of_delta_eq
+#print axioms ArborealGas.measurable_assembleForest
+#print axioms ArborealGas.wiredGibbsEdgeLaw_eq_of_delta_eq
+#print axioms ArborealGas.highDimensionalArborealGas_atMostOneGibbsLaw
 #check ArborealGas.highDimensionalArborealGas
+#check ArborealGas.highDimensionalArborealGas_atMostOneGibbsLaw
