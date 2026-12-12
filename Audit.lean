@@ -52,3 +52,20 @@ import ArborealGas
 #print axioms ArborealGas.highDimensionalArborealGas_atMostOneGibbsLaw
 #check ArborealGas.highDimensionalArborealGas
 #check ArborealGas.highDimensionalArborealGas_atMostOneGibbsLaw
+
+-- Stationary uniqueness, all finite positive β and all positive dimensions.
+#print axioms ArborealGas.torusSitePatternProbability_eq_ghostPatternProbability
+#print axioms ArborealGas.periodicPattern_singleton_antitone
+#print axioms ArborealGas.periodicPressure_le_cutoff
+#print axioms ArborealGas.rootTreePressure_limit
+#print axioms ArborealGas.rootDensity_le_periodic_eventually
+#print axioms ArborealGas.IsWiredGibbs.periodic_singleton_lower
+#print axioms ArborealGas.diffuseInfiniteClassProbability_zero_of_stationary
+#print axioms ArborealGas.diffuseApprox_of_spatialErgodic
+#print axioms ArborealGas.iteratedApprox_of_singletonLower
+#print axioms ArborealGas.finitePatterns_of_ergodic_allBeta
+#print axioms ArborealGas.finitePatterns_of_stationary_allBeta
+#print axioms ArborealGas.arborealGas_atMostOneGibbsLaw
+#print axioms ArborealGas.arborealGas_uniqueGibbsLaw
+#check ArborealGas.arborealGas_atMostOneGibbsLaw
+#check ArborealGas.arborealGas_uniqueGibbsLaw
